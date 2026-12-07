@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#070b12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>HEDGE AI BOT — cTrader Auto Trader</title>
+<style>
+:root{--gold:#f0b90b;--gold2:#ffd666;--blue:#2f6fed;--green:#16c784;--red:#ea3943;--bg:#070b12;--card:#10161f;--line:#1e2836;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden;}
+#phone{position:fixed;inset:0;display:flex;flex-direction:column;}
+.screen{flex:1;display:none;flex-direction:column;padding:16px 16px 70px;overflow-y:auto;}
+.screen.on{display:flex;animation:In .28s ease;}
+@keyframes In{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{font-size:22px;font-weight:600;text-align:center;margin:10px 0 3px;letter-spacing:.02em;}
+.sub{font-size:11.5px;color:#8b98ab;text-align:center;margin-bottom:16px;}
+.logo{width:66px;height:66px;border-radius:20px;margin:44px auto 14px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#ffe9a3,#f0b90b 55%,#8a6400);box-shadow:0 0 34px rgba(240,185,11,.45);}
+.bigbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;border:none;border-radius:14px;font-size:15.5px;font-weight:600;color:#111;margin-top:12px;letter-spacing:.03em;}
+.bigbtn:active{transform:scale(.97);}
+.mt4{background:linear-gradient(135deg,#ffe9a3,#f0b90b);}
+.mt5{background:linear-gradient(135deg,#7aa8ff,#2f6fed);color:#fff;}
+.back{align-self:flex-start;background:none;border:none;color:#8b98ab;font-size:14px;padding:6px 0;}
+.search{width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:14px;margin-bottom:10px;}
+.broker{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 13px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;color:#dfe6ef;font-size:13.5px;}
+.broker:active{border-color:var(--gold);}
+.broker .srv{color:#8b98ab;font-size:11px;}
+.field{width:100%;padding:14px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:15px;margin-bottom:12px;}
+.loginbtn{width:100%;padding:15px;border:none;border-radius:12px;background:linear-gradient(135deg,#5b8cff,#2f6fed);color:#fff;font-size:15.5px;font-weight:600;margin-top:6px;}
+.acctcard{width:100%;padding:21px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);margin-bottom:12px;color:#fff;}
+.acctcard b{display:block;font-size:15.5px;font-weight:600;margin-bottom:3px;}
+.acctcard span{font-size:11px;color:#8b98ab;}
+.acctcard.real{border-left:3px solid var(--green);}
+.acctcard.demo{border-left:3px solid var(--gold);}
+.check{width:72px;height:72px;border-radius:50%;margin:84px auto 16px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#7dffb0,#16c784 60%,#0a5c37);box-shadow:0 0 36px rgba(22,199,132,.5);}
+.logout{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#dfe6ef;font-size:14.5px;margin-top:28px;}
+.topbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:Bl 1.2s infinite;}
+.dot.live{background:var(--green);box-shadow:0 0 8px var(--green);}
+@keyframes Bl{50%{opacity:.35}}
+.topbar h2{font-size:15.5px;font-weight:600;}
+.topbar .acct{margin-left:auto;font-size:10px;color:#8b98ab;text-align:right;line-height:1.5;}
+.stats{display:flex;gap:8px;margin-bottom:10px;}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0;}
+.stat .k{font-size:9px;letter-spacing:.1em;color:#8b98ab;}
+.stat .v{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;}
+.pair{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px;}
+.pairrow{display:flex;align-items:center;justify-content:space-between;}
+.sym{font-size:15.5px;font-weight:600;}
+.sym span{display:block;font-size:10px;color:#8b98ab;font-weight:400;margin-top:2px;}
+.price{font-size:21px;font-weight:600;color:var(--green);font-variant-numeric:tabular-nums;text-align:right;}
+.price small{display:block;font-size:10px;color:#8b98ab;font-weight:400;}
+#spark{width:100%;height:38px;margin-top:8px;}
+.lotrow{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:10px;}
+.lotrow .k{font-size:12.5px;color:#dfe6ef;}
+.step{display:flex;align-items:center;gap:12px;}
+.step button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#1a2330;color:#fff;font-size:17px;}
+.step .v{font-size:15px;color:var(--gold2);min-width:46px;text-align:center;font-weight:600;}
+.tog{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;}
+.tog .k{font-size:12.5px;color:#dfe6ef;}
+.sw{width:38px;height:21px;border-radius:999px;background:#232f3f;position:relative;transition:background .2s;flex-shrink:0;}
+.sw::after{content:'';position:absolute;top:2.5px;left:3px;width:16px;height:16px;border-radius:50%;background:#8b98ab;transition:all .2s;}
+.tog.on .sw{background:rgba(240,185,11,.85);}
+.tog.on .sw::after{left:19px;background:#fff;}
+.start{width:100%;padding:16px;border:none;border-radius:14px;background:linear-gradient(135deg,#3ee08f,#16c784);color:#04120b;font-size:15.5px;font-weight:600;margin-top:4px;box-shadow:0 6px 22px rgba(22,199,132,.35);}
+.stop{width:100%;padding:16px;border:none;border-radius:14px;background:linear-gradient(135deg,#ff6b74,#ea3943);color:#fff;font-size:15.5px;font-weight:600;box-shadow:0 6px 22px rgba(234,57,67,.35);}
+.log{flex:1;min-height:100px;overflow-y:auto;background:#0a1018;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;font-size:11px;line-height:1.75;color:#9fb0c3;font-variant-numeric:tabular-nums;}
+.log .b{color:var(--green);} .log .s{color:#ff8087;} .log .g{color:#ffd666;} .log .t{color:#5b6b7f;} .log .w{color:#7aa8ff;}
+.nav{position:absolute;bottom:0;left:0;right:0;height:62px;display:flex;background:rgba(10,15,24,.94);border-top:1px solid var(--line);backdrop-filter:blur(8px);}
+.nav button{flex:1;background:none;border:none;color:#77869a;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;}
+.nav button.on{color:var(--gold);}
+.nav svg{width:20px;height:20px;}
+.key{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:14px;letter-spacing:.08em;margin:10px 0 14px;text-align:center;}
+.note{font-size:10.5px;color:#8b98ab;line-height:1.65;margin-top:12px;text-align:center;}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--green);color:#04120b;font-size:12.5px;font-weight:600;padding:9px 18px;border-radius:999px;transition:transform .35s;z-index:9;white-space:nowrap;max-width:92vw;text-overflow:ellipsis;overflow:hidden;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.err{background:var(--red);color:#fff;}
+#tfBtn{background:#1a2330;border:1px solid var(--gold);color:var(--gold2);border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:600;margin-left:3px;}
+#tfBox{display:none;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px;}
+#tfBox.on{display:grid;}
+#tfBox button{padding:10px 0;border-radius:9px;border:1px solid var(--line);background:#1a2330;color:#dfe6ef;font-size:12px;}
+#tfBox button.on{border-color:var(--gold);color:var(--gold2);}
+.contact{font-size:12.5px;line-height:2;text-align:center;color:#dfe6ef;margin-top:12px;overflow-wrap:anywhere;}
+.contact a{color:var(--gold2);}
+#lic{position:fixed;inset:0;background:rgba(3,6,10,.88);display:none;align-items:center;justify-content:center;padding:22px;z-index:8;}
+#lic.on{display:flex;}
+#lic .box{width:100%;max-width:360px;background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:20px;}
+.adm{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;font-size:13px;}
+.adm .code{font:600 17px monospace;color:var(--gold2);margin:4px 0;word-break:break-all;user-select:all;}
+.adm button{padding:11px 13px;margin:6px 6px 0 0;border-radius:9px;border:1px solid var(--line);background:#1a2330;color:#fff;font-size:13px;}
+#aMsg{color:#ff8087;min-height:18px;}
+#s-admin>*{flex-shrink:0;}
+.sect{font-size:10px;letter-spacing:.18em;color:#8b98ab;margin:14px 0 8px;}
+.mode{display:flex;gap:8px;margin-bottom:12px;}
+.mode button{flex:1;padding:10px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:#8b98ab;font-size:12.5px;font-weight:600;}
+.mode button.on{border-color:var(--gold);color:var(--gold2);}
+</style>
+</head>
+<body>
+<div id="phone">
+<div class="toast" id="toast"></div>
+<div id="lic"><div class="box"><h1>Activation required</h1><div class="sub" id="licWhy"></div><div class="contact">Get your activation key from <b>Morgankats</b>, the developer.<br>
+WhatsApp: <a href="https://wa.me/256726544268" target="_blank" rel="noopener">+256 726 544268</a><br>
+Email: <a href="mailto:morgankaterega30@gmail.com">morgankaterega30@gmail.com</a></div>
+<button class="loginbtn" onclick="licClose();navTo('s-activate',document.querySelectorAll('.nav button')[1])">ENTER ACTIVATION KEY</button><button class="logout" style="margin-top:10px" onclick="licClose()">CLOSE</button></div></div>
+
+<!-- HOME -->
+<div class="screen on" id="s-home">
+  <div class="logo"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3a2b00" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="8" width="16" height="10" rx="3"/><path d="M12 8V4M8 12v3M16 12v3"/><circle cx="9" cy="13" r=".6" fill="#3a2b00"/><circle cx="15" cy="13" r=".6" fill="#3a2b00"/></svg></div>
+  <h1>HEDGE AI BOT</h1>
+  <div class="sub">Official cTrader platform</div>
+  <button class="bigbtn mt5" onclick="ctLogin()"><b>LOGIN WITH CTRADER</b></button>
+  <div class="note">Works with any cTrader broker — demo &amp; live accounts<br>Auto-signals · Hedge engine · Stop loss</div>
+</div>
+
+<!-- BROKER LIST -->
+<div class="screen" id="s-broker">
+  <button class="back" onclick="go('s-home')">&#8249; Back</button>
+  <h1 style="text-align:left;margin-top:6px">Choose your server</h1>
+  <div class="sub" style="text-align:left">Live servers auto-detected from broker</div>
+  <input class="search" placeholder="Search broker or server…" oninput="renderBrk(this.value)">
+  <div id="brkList"></div>
+  <button class="broker" style="justify-content:center;color:var(--gold2)" onclick="document.getElementById('srvName').textContent='Your broker';document.getElementById('fSrv').value='';go('s-login')">My broker isn't listed &#8212; type my server &#8250;</button>
+</div>
+
+<!-- LOGIN -->
+<div class="screen" id="s-login">
+  <button class="back" onclick="go('s-broker')">&#8249; Back</button>
+  <h1 id="srvName" style="text-align:left;margin-top:6px">Server</h1>
+  <div class="sub" style="text-align:left">Enter your MT5 account credentials</div>
+  <input class="field" id="fLogin" placeholder="Login" inputmode="numeric" oninput="save()">
+  <input class="field" id="fSrv" placeholder="Server name (exact, e.g. ICMarketsSC-MT5)" oninput="save()" style="font-size:13px">
+  <input class="field" id="fPass" type="password" placeholder="Trading password (leave empty to reconnect)" autocomplete="off">
+  <input class="field" id="fTok" placeholder="MetaApi token (app.metaapi.cloud &#8250; Tokens)" oninput="S.token=this.value.trim();save()" style="font-size:12px" autocomplete="off">
+  <button class="loginbtn" id="loginBtn" onclick="doLogin()">LOGIN</button>
+  <div class="note" id="loginMsg"></div><div class="note" style="opacity:.5">build r19</div>
+  <div class="note">Your password goes only to MetaApi (metaapi.cloud) to link the account and is never saved in this app. Without a token the bot stays a simulator.</div>
+</div>
+
+<!-- ACCOUNT TYPE -->
+<div class="screen" id="s-acct">
+  <button class="back" onclick="go('s-home')">&#8249; Back</button>
+  <h1 style="text-align:left;margin-top:6px">Account type</h1>
+  <div class="sub" style="text-align:left">Select how the bot should trade</div>
+  <div class="acctcard real" onclick="chooseEnv('live')"><b>Real Account</b><span>Live funds — real market execution</span></div>
+  <div class="acctcard demo" onclick="chooseEnv('demo')"><b>Demo Account</b><span>Virtual funds — practice mode</span></div>
+  <div id="accPick"></div>
+</div>
+
+<!-- SUCCESS -->
+<div class="screen" id="s-success">
+  <div class="check"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+  <h1>Success</h1>
+  <div class="sub" id="okSub">Link to broker successful</div>
+  <button class="logout" onclick="ctLogout()">LOGOUT</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="screen" id="s-dash">
+  <div class="topbar"><div class="dot" id="dot"></div><h2>Bot Dashboard</h2><div class="acct" id="acctInfo">Not linked<br>—</div></div>
+  <div class="stats">
+    <div class="stat"><div class="k">BALANCE</div><div class="v" id="bal">$10,000.00</div></div>
+    <div class="stat"><div class="k">EQUITY</div><div class="v" id="eq">$10,000.00</div></div>
+    <div class="stat"><div class="k">OPEN P/L</div><div class="v" id="prof" style="color:var(--green)">$0.00</div></div>
+    <div class="stat"><div class="k">NET P/L</div><div class="v" id="bank" style="color:var(--green)">$0.00</div></div>
+  </div>
+  <div id="plLine" style="font-size:11.5px;text-align:center;margin-bottom:10px;color:#8b98ab"></div>
+  <div class="pair">
+    <div class="pairrow">
+      <div class="sym" id="symName" onclick="tfOpen()">XAUUSD <span>Gold vs US Dollar · <button id="tfBtn" type="button">M5 &#9662;</button></span></div>
+      <div class="price" id="px">4,337.52<small id="chg">+0.00%</small></div>
+    </div>
+    <div id="tfBox"></div>
+    <canvas id="spark"></canvas>
+  </div>
+  <div class="lotrow"><span class="k">Lot size</span><div class="step"><button onclick="lot(-0.01)">&#8722;</button><span class="v" id="lotV">0.02</span><button onclick="lot(0.01)">+</button></div></div>
+  <div class="lotrow"><span class="k">Basket profit target ($)</span><div class="step"><button onclick="tpS(-.5)">&#8722;</button><span class="v" id="tpV">3</span><button onclick="tpS(.5)">+</button></div></div>
+  <div class="lotrow"><span class="k">Stop loss ($, min 3)</span><div class="step"><button onclick="slS(-.5)">&#8722;</button><span class="v" id="slV">3</span><button onclick="slS(.5)">+</button></div></div>
+  <div class="tog on" data-k="autolot" onclick="tog(this)"><span class="k">Auto lot (balance-based)</span><div class="sw"></div></div>
+  <div class="tog on" data-k="hedge" onclick="tog(this)"><span class="k">Hedge mode (dual direction)</span><div class="sw"></div></div>
+  <button class="start" id="startBtn" style="margin-top:4px" onclick="startBot()">&#9654;&nbsp; START BOT</button>
+  <div class="log" id="log"></div>
+</div>
+
+<!-- ACTIVATE -->
+<div class="screen" id="s-activate">
+  <h1 style="margin-top:30px">API Activation</h1>
+  <div class="sub">Enter the Api Activation Key to start the bot</div>
+  <input class="key" id="key" placeholder="XXXX-XXXX-XXXX" maxlength="40" name="activation-code" autocapitalize="characters" autocomplete="off" spellcheck="false">
+  <button class="loginbtn" onclick="activate()">ACTIVATE</button>
+  <div class="contact">Get your activation key from <b>Morgankats</b>, the developer.<br>
+WhatsApp: <a href="https://wa.me/256726544268" target="_blank" rel="noopener">+256 726 544268</a><br>
+Email: <a href="mailto:morgankaterega30@gmail.com">morgankaterega30@gmail.com</a></div>
+  <div style="display:none"><div class="sect">CONNECTION MODE</div>
+  <div class="mode">
+    <button id="mDemo" class="on" onclick="setMode('demo')">Demo (simulated)</button>
+    <button id="mLive" onclick="setMode('live')">Live bridge</button>
+  </div>
+  <div id="bridgeBox" style="display:none">
+    <div class="sect">BRIDGE URL (your MT5 PC / VPS relay)</div>
+    <input class="field" id="bridge" placeholder="https://your-bridge.example.com/cmd" oninput="save()" style="font-size:12px">
+  </div>
+  </div><div class="note">Orders go to your real MT5 account through MetaApi after you LOGIN.<br>One key per phone · demo and live servers</div>
+</div>
+
+<!-- ADMIN -->
+<div class="screen" id="s-admin">
+  <h1 style="margin-top:20px">Admin Panel</h1>
+  <div class="sub">Developer only</div>
+  <div id="aLock">
+    <input class="field" id="aPw" type="password" placeholder="Admin password" autocomplete="new-password">
+    <button class="loginbtn" id="aOpen" onclick="adminOpen()">UNLOCK</button>
+  </div>
+  <div id="aPanel" style="display:none">
+    <input class="field" id="aName" placeholder="Customer name" autocomplete="off">
+    <input class="field" id="aKey" placeholder="Own key (leave empty to generate)" autocomplete="off" autocapitalize="characters">
+    <button class="loginbtn" onclick="adminMake()">CREATE ACTIVATION KEY</button>
+    <button class="logout" style="margin-top:10px" onclick="adminLock()">LOCK ADMIN</button>
+    <div id="aList"></div>
+  </div>
+  <div class="note" id="aMsg"></div>
+</div>
+
+<div class="nav" id="nav" style="display:none">
+  <button class="on" onclick="navTo('s-dash',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
+  <button onclick="navTo('s-activate',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="15" r="4.5"/><path d="M11 12L20 3M16 7l3 3M13.5 9.5l2 2"/></svg>Activate</button>
+  <button onclick="navTo('s-admin',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</button>
+  <button onclick="navTo('s-home',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12l8-8 8 8M6 10v10h12V10"/></svg>Exit</button>
+</div>
+</div>
+<script>
+var cur='s-home';
+function go(id){if(cur==='s-admin'&&id!=='s-admin')adminLock();document.getElementById(cur).classList.remove('on');document.getElementById(id).classList.add('on');cur=id;
+document.getElementById('nav').style.display=(id==='s-dash'||id==='s-activate'||id==='s-admin')?'flex':'none';}
+function navTo(id,btn){go(id);var b=document.querySelectorAll('.nav button');for(var i=0;i<b.length;i++)b[i].classList.remove('on');btn.classList.add('on');}
+function toast(m,err){var t=document.getElementById('toast');t.textContent=m;t.className='toast show'+(err?' err':'');
+clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show');},2400);}
+// storage
+var S={};try{S=JSON.parse(localStorage.getItem('hba')||'{}')}catch(e){}
+function save(){S.login=document.getElementById('fLogin').value;
+S.bridge=document.getElementById('bridge').value;S.srv=document.getElementById('fSrv').value;S.lot=document.getElementById('lotV').textContent;S.mode=mode;
+try{localStorage.setItem('hba',JSON.stringify(S))}catch(e){}}
+var mode=S.mode||'demo';
+function setMode(m){mode=m;save();
+document.getElementById('mDemo').className=m==='demo'?'on':'';
+document.getElementById('mLive').className=m==='live'?'on':'';
+document.getElementById('bridgeBox').style.display=m==='live'?'block':'none';}
+// brokers
+var brk=[['VTMarkets','VTMarkets-live5'],['IC Markets','ICMarketsSC-MT5'],['Deriv','Deriv-Server-02'],['Exness','Exness-MT5Trial8'],['XM','XMGlobal-MT5'],['HFMarkets','HFMarketsSV-Live'],['Pepperstone','Pepperstone-Live'],['Vantage','VantageInternational-Live'],['FXTM','FXTM-ECN-PRO'],['FBS','FBS-Real'],['JustMarkets','JustGlobal-MT5'],['OctaFX','OctaFX-Real']];
+function renderBrk(f){var el=document.getElementById('brkList');el.innerHTML='';
+brk.forEach(function(b){if(f&&b[0].toLowerCase().indexOf(f.toLowerCase())<0)return;
+var d=document.createElement('div');d.className='broker';d.innerHTML='<span>'+b[0]+'</span><span class="srv">'+b[1]+' &#8250;</span>';
+d.onclick=function(){document.getElementById('srvName').textContent=b[0];document.getElementById('fSrv').value=b[1];go('s-login');};el.appendChild(d);});}
+renderBrk('');
+function pickAcct(t){var l=document.getElementById('fLogin').value||'51842329';
+document.getElementById('acctInfo').innerHTML=t+' &middot; XAUUSD<br>Login: '+l;go('s-success');
+setTimeout(function(){go('s-dash');toast('Simulation ready — '+t+' mode');},1400);}
+function tog(el){el.classList.toggle('on');}
+function lot(d){var v=document.getElementById('lotV');var n=Math.max(0.01,Math.min(5,(+v.textContent)+d));v.textContent=n.toFixed(2);save();}
+var LIC='https://hedge-license.katebasadat.workers.dev';
+function myKey(){return S.lic||'';}
+// a random id kept on this phone: the licence server locks each key to the first one that uses it
+function deviceId(){var d='';try{d=localStorage.getItem('hai_dev')||''}catch(e){}
+if(!d){d=Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)),function(n){return('0'+n.toString(16)).slice(-2);}).join('');try{localStorage.setItem('hai_dev',d)}catch(e){}}return d;}
+var licReason='';
+// true = active, false = refused, null = server not reachable
+async function checkKey(k){if(!k)return false;var c=new AbortController(),t=setTimeout(function(){c.abort();},10000);
+try{var r=await fetch(LIC+'/verify',{method:'POST',body:JSON.stringify({key:k,device:deviceId()}),signal:c.signal});if(!r.ok)return null;var d=await r.json();licReason=d.reason||'';return d.ok===true;}catch(e){return null;}finally{clearTimeout(t);}}
+function needKey(why){document.getElementById('licWhy').textContent=why;document.getElementById('lic').classList.add('on');}
+function licClose(){document.getElementById('lic').classList.remove('on');}
+function refusal(r,k){return !k?'The bot cannot start without an activation key.':r===null?'Could not reach the activation server. Check your internet and try again.':licReason==='phone'?'This key is already used on another phone. Ask Morgankats to reset it.':'This activation key is not active.';}
+async function activate(){var k=document.getElementById('key').value.trim().toUpperCase()||myKey(),r=await checkKey(k);if(r!==true){needKey(refusal(r,k));return;}
+S.lic=k;save();keyHint();toast('Activation key accepted');navTo('s-dash',document.querySelectorAll('.nav button')[0]);}
+// ---- admin panel: the password is checked by the licence server, kept only while the panel is open, never saved ----
+var aPw='',aItems=[],aBusy=false;
+function aMsg(t){document.getElementById('aMsg').textContent=t||'';}
+async function aCall(o){if(aBusy)return null;aBusy=true;aMsg('Please wait…');var c=new AbortController(),t=setTimeout(function(){c.abort();},15000);
+try{o.password=aPw;var r=await fetch(LIC+'/admin/api',{method:'POST',body:JSON.stringify(o),signal:c.signal}),d=await r.json();if(d.error){aMsg(d.error);return null;}aMsg('');return d;}
+catch(e){aMsg('Could not reach the licence server. Check your internet and try again.');return null;}finally{clearTimeout(t);aBusy=false;}}
+async function adminOpen(){aPw=document.getElementById('aPw').value;if(!aPw){aMsg('Enter the admin password');return;}var d=await aCall({action:'list'});if(!d){aPw='';return;}
+if(cur!=='s-admin'){adminLock();return;}aItems=d.items;document.getElementById('aPw').value='';document.getElementById('aLock').style.display='none';document.getElementById('aPanel').style.display='block';aDraw();}
+function adminLock(){aPw='';aItems=[];['aPw','aName','aKey'].forEach(function(i){document.getElementById(i).value='';});document.getElementById('aList').textContent='';aMsg('');
+document.getElementById('aLock').style.display='block';document.getElementById('aPanel').style.display='none';}
+function aApply(d){if(!d||!aPw)return;if(d.removed)aItems=aItems.filter(function(x){return x.key!==d.removed;});
+if(d.item){var i=aItems.findIndex(function(x){return x.key===d.item.key;});if(i<0)aItems.unshift(d.item);else aItems[i]=d.item;}aDraw();}
+async function adminMake(){var d=await aCall({action:'create',name:document.getElementById('aName').value,key:document.getElementById('aKey').value});if(d){document.getElementById('aName').value='';document.getElementById('aKey').value='';aApply(d);}}
+function aDraw(){var l=document.getElementById('aList');l.textContent='';
+aItems.forEach(function(x){var c=document.createElement('div');c.className='adm';
+var n=document.createElement('div');n.textContent=x.name+' · '+(x.active?'ACTIVE':'BLOCKED')+' · '+(x.locked?'locked to a phone':'not used yet');
+var k=document.createElement('div');k.className='code';k.textContent=x.key;c.appendChild(n);c.appendChild(k);
+function add(label,fn,twice){var b=document.createElement('button'),armed=false;b.type='button';b.textContent=label;b.onclick=function(){if(twice&&!armed){armed=true;b.textContent='Tap again: '+label;return;}fn(b);};c.appendChild(b);}
+add('Copy',function(b){var no=function(){aMsg('Press and hold the key to copy it');};if(!navigator.clipboard)return no();navigator.clipboard.writeText(x.key).then(function(){b.textContent='Copied';},no);});
+add(x.active?'Block':'Unblock',async function(){aApply(await aCall({action:'active',key:x.key,active:!x.active}));});
+add('Reset phone',async function(){aApply(await aCall({action:'reset',key:x.key}));},true);
+add('Change key',async function(){aApply(await aCall({action:'change',key:x.key}));},true);
+add('Delete',async function(){aApply(await aCall({action:'delete',key:x.key}));},true);
+l.appendChild(c);});}
+// restore
+if(S.login)document.getElementById('fLogin').value=S.login;
+// the key box always opens empty. Only a key the server accepted is remembered; anything else saved by older builds is erased
+if(S.key!==undefined){if(!S.lic&&/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/i.test(S.key.trim()))S.lic=S.key.trim().toUpperCase();delete S.key;try{localStorage.setItem('hba',JSON.stringify(S))}catch(e){}}
+function keyHint(){var k=document.getElementById('key');k.value='';k.placeholder=S.lic?'This phone is activated':'XXXX-XXXX-XXXX';}
+keyHint();
+if(S.bridge)document.getElementById('bridge').value=S.bridge;
+if(S.lot)document.getElementById('lotV').textContent=S.lot;if(S.token)document.getElementById('fTok').value=S.token;if(S.srv)document.getElementById('fSrv').value=S.srv;
+setMode(mode);
+// price engine (simulated feed — only used when no cTrader account is linked)
+var px=4337.52,openPx=px,arr=[];for(var i=0;i<60;i++)arr.push(px+(Math.random()-.5)*3);
+var spark=document.getElementById('spark'),sctx=spark.getContext('2d');
+function drawSpark(){var w=spark.clientWidth||300,h=38;spark.width=w*2;spark.height=h*2;sctx.setTransform(2,0,0,2,0,0);
+var mn=Math.min.apply(null,arr),mx=Math.max.apply(null,arr),rg=(mx-mn)||1;sctx.clearRect(0,0,w,h);
+sctx.beginPath();arr.forEach(function(v,i){var x=i/(arr.length-1)*w,y=h-4-(v-mn)/rg*(h-8);i?sctx.lineTo(x,y):sctx.moveTo(x,y);});
+sctx.strokeStyle=arr[arr.length-1]>=arr[0]?'#16c784':'#ea3943';sctx.lineWidth=1.6;sctx.stroke();}
+var startBal=10000,banked=0,pos=[],peak=0,tp=+(S.tp||3),running=false,timer=null,step=0;
+var linked=false,cb=false,spr=0,realized=0,lost=0,tk=[];
+function E(i){return document.getElementById(i);}
+function fm(n){return(n<0?'-$':'+$')+Math.abs(n).toFixed(2);}
+function money(n){return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function isOn(k){return document.querySelector('[data-k="'+k+'"]').classList.contains('on');}
+function now(){return new Date().toLocaleTimeString('en-GB',{hour12:false});}
+function lotNow(){return +E('lotV').textContent;}
+var wn=0,ln=0;
+function book(r){if(r>=0){banked+=r;wn++;}else{lost-=r;ln++;}realized=banked-lost;if(X.real)try{localStorage.setItem('hai_pl_'+X.acct,JSON.stringify([banked,lost,wn,ln]))}catch(e){}}
+function loadPL(){var a=[0,0,0,0];try{a=JSON.parse(localStorage.getItem('hai_pl_'+X.acct))||a}catch(e){}banked=a[0];lost=a[1];wn=a[2];ln=a[3];realized=banked-lost;}
+// ---- cTrader login: same flow and same keys as the Morgan bot (cTrader page, Worker swaps the code for a token) ----
+var CID='40001_PHI0xB6Yq8m5wkmErP66MQwBmizcbSendTkMCWX0Bcfp1LPyS8',WORKER='https://mute-shadow-9594.katebasadat.workers.dev/',LS=localStorage;
+var X={ws:null,seq:1,tok:LS.hai_tok||LS.mq_tok||'',sec:LS.hai_sec||LS.mq_sec||'',env:LS.hai_env||'demo',acct:+(LS.hai_acct||LS.mq_acct)||0,sym:null,sf:{step:1,min:1,lot:10000},digits:2,bid:0,ask:0,bal:0,stop:false,ok:false,cw:null,hb:null};
+X.re={B:0,S:0};X.pk={};
+function redirect(){var p=location.pathname;if(p.endsWith('/index.html'))p=p.slice(0,-10);return location.origin+p;}
+function ctLogin(){location.href='https://id.ctrader.com/my/settings/openapi/grantingaccess/?client_id='+encodeURIComponent(CID)+'&redirect_uri='+encodeURIComponent(redirect())+'&scope=trading&product=web';}
+async function boot(){var code=new URLSearchParams(location.search).get('code');
+if(code){history.replaceState({},'',location.pathname);toast('Finishing login…');
+try{var d=await(await fetch(WORKER+'?code='+encodeURIComponent(code)+'&redirect_uri='+encodeURIComponent(redirect()))).json();
+if(!d.accessToken){toast('Login failed: '+(d.description||d.errorCode||'unknown'),1);return;}
+X.tok=d.accessToken;X.sec=d.clientSecret||X.sec;LS.hai_tok=X.tok;LS.hai_sec=X.sec;if(d.refreshToken)LS.hai_ref=d.refreshToken;}
+catch(e){toast('Could not reach the login helper: '+e.message,1);return;}}
+if(X.tok&&X.sec)go('s-acct');}
+function chooseEnv(t){X.shown=false;X.env=t;LS.hai_env=t;if(X.ws){X.stop=true;try{X.ws.close();}catch(e){}}connect();}
+function ctLogout(){X.stop=true;try{X.ws&&X.ws.close();}catch(e){}['hai_tok','hai_sec','hai_ref','hai_acct'].forEach(function(k){LS.removeItem(k);});location.reload();}
+// ---- broker connection ----
+function send(t,p){if(X.ws&&X.ws.readyState===1)X.ws.send(JSON.stringify({clientMsgId:'m'+X.seq++,payloadType:t,payload:p}));}
+function connect(){X.stop=false;X.ok=false;linked=false;toast('Connecting to cTrader '+X.env+'…');
+var ws=X.ws=new WebSocket('wss://'+X.env+'.ctraderapi.com:5036');
+ws.onopen=function(){if(X.ws!==ws)return;X.last=Date.now();send(2100,{clientId:CID,clientSecret:X.sec});if(X.hb)X.hb();X.hb=every(function(){send(51,{});},10000);};
+ws.onmessage=function(e){if(X.ws!==ws)return;X.last=Date.now();var m;try{m=JSON.parse(e.data);}catch(_){return;}handle(m.payloadType,m.payload||{});};
+ws.onclose=function(){if(X.ws!==ws)return;if(X.hb)X.hb();X.hb=null;linked=false;if(!X.stop){log('s','LINK','Connection dropped — reconnecting…');var off=every(function(){off();if(X.ws===ws&&!X.stop)connect();},2500);}};}
+function pickAcc(a){X.acct=a;LS.hai_acct=a;send(2102,{ctidTraderAccountId:a,accessToken:X.tok});}
+function showPick(list){var el=E('accPick');el.innerHTML='';list.forEach(function(a){var b=document.createElement('div');b.className='acctcard demo';
+b.innerHTML='<b>Account '+(a.traderLogin||a.ctidTraderAccountId)+'</b><span>Tap to trade this account</span>';
+b.onclick=function(){el.innerHTML='';pickAcc(a.ctidTraderAccountId);};el.appendChild(b);});}
+function handle(t,p){
+if(t===2101)send(2149,{accessToken:X.tok});
+else if(t===2150){var accs=(p.ctidTraderAccount||[]).filter(function(a){return !!a.isLive===(X.env==='live');});
+if(!accs.length){toast('No '+X.env+' accounts allowed. Log in again and tick one.',1);go('s-home');return;}
+var known=accs.filter(function(a){return a.ctidTraderAccountId===X.acct;})[0];
+if(known||accs.length===1)pickAcc((known||accs[0]).ctidTraderAccountId);else{toast('Choose the account to trade');showPick(accs);}}
+else if(t===2103){linked=true;X.real=true;loadPL();send(2114,{ctidTraderAccountId:X.acct});send(2121,{ctidTraderAccountId:X.acct});send(2124,{ctidTraderAccountId:X.acct});
+if(!X.ok){X.ok=true;var k=X.env==='live'?'Real':'Demo';
+E('acctInfo').innerHTML='<b style="color:#16c784">LIVE</b> '+k+' &middot; XAUUSD<br>Account: '+X.acct;
+E('okSub').textContent='cTrader '+k+' account '+X.acct+' linked';
+if(!X.shown){X.shown=true;go('s-success');setTimeout(function(){go('s-dash');toast('Linked to cTrader '+k+' account');},1400);}else toast('Reconnected to cTrader '+k);}}
+else if(t===2115){var ss=(p.symbol||[]).filter(function(s){return s.symbolName;});
+var g=ss.filter(function(s){return /^XAUUSD/.test(s.symbolName);})[0]||ss.filter(function(s){return /^GOLD/i.test(s.symbolName);})[0];
+if(!g){log('s','ERROR','No gold symbol found on this account');return;}
+X.sym={id:g.symbolId,name:g.symbolName};send(2116,{ctidTraderAccountId:X.acct,symbolId:[g.symbolId]});send(2127,{ctidTraderAccountId:X.acct,symbolId:[g.symbolId]});
+E('symName').firstChild.textContent=g.symbolName+' ';}
+else if(t===2117){var s=(p.symbol||[])[0];if(s){X.sf={step:+s.stepVolume||1,min:+s.minVolume||1,lot:+s.lotSize||10000};X.digits=s.digits!=null?s.digits:2;}}
+else if(t===2131&&X.sym&&p.symbolId===X.sym.id){if(p.bid)X.bid=p.bid/1e5;if(p.ask)X.ask=p.ask/1e5;if(X.bid)px=X.bid;if(X.ask&&X.bid)spr=Math.round((X.ask-X.bid)*100);if(!X.px0&&X.bid){X.px0=1;openPx=px;for(var j=0;j<arr.length;j++)arr[j]=px;}var mid=(X.bid&&X.ask)?(X.bid+X.ask)/2:X.bid;if(mid){tk.push([Date.now(),mid]);if(tk.length>600)tk.shift();}if(running&&linked&&pos.length&&Date.now()>=(X.cl||0))checkExit();}
+else if(t===2122&&p.trader){X.bal=p.trader.balance/Math.pow(10,p.trader.moneyDigits||2);
+if(p.trader.accountType===1||p.trader.accountType==='NETTED'){var h=document.querySelector('[data-k="hedge"]');if(h.classList.contains('on')){h.classList.remove('on');log('w','NOTE','This is a NETTING account: an opposite order would cancel the trade, so Hedge mode was switched off.');}}}
+else if(t===2125){if(X.cl>Date.now()&&!(p.position||[]).some(function(q){return q.tradeData&&q.tradeData.label==='HAI';})){X.cl=0;X.ol=0;}pos=(p.position||[]).filter(function(q){return q.tradeData&&q.tradeData.label==='HAI'&&X.sym&&q.tradeData.symbolId===X.sym.id;})
+.map(function(q){var md=Math.pow(10,q.moneyDigits||2);return{id:q.positionId,side:q.tradeData.tradeSide===1?'B':'S',vol:q.tradeData.volume,e:q.price,tp:q.takeProfit||0,sl:q.stopLoss||0,swap:(q.swap||0)/md,fee:Math.abs(q.commission||0)*2/md};});}
+else if(t===2126){var d=p.deal;if(d&&d.executionPrice&&X.sym&&d.symbolId===X.sym.id){var cd=d.closePositionDetail;
+if(cd){var md=Math.pow(10,cd.moneyDigits||2);if(cd.closedVolume){X.comm=Math.abs(cd.commission||0)/md/cd.closedVolume;S.comm=X.comm;save();}
+var lg=pos.filter(function(o){return o.id===d.positionId;})[0];pos=pos.filter(function(o){return o.id!==d.positionId;});if(!pos.length){X.ol=0;X.cl=0;}var r=((cd.grossProfit||0)+(cd.swap||0)+(cd.commission||0))/md;if(X.est!=null){if(r>=0)X.cost=Math.max(0,Math.min(0.5,(X.cost||0)*0.5+Math.max(0,X.est-r)*0.5));X.est=null;}
+book(r);if(r>=0&&lg){X.re[lg.side]=1;X.ol=0;}if(r>=0){log('b','WIN','['+now()+'] Closed in profit '+fm(r)+' @ '+d.executionPrice+' · net '+fm(realized));}
+else{log('s','LOSS','['+now()+'] Closed at a loss '+fm(r)+' @ '+d.executionPrice+' · net '+fm(realized));}}
+else log(d.tradeSide===1?'b':'s','FILL','['+now()+'] '+(d.tradeSide===1?'BUY':'SELL')+' filled @ '+d.executionPrice);}
+setTimeout(function(){send(2124,{ctidTraderAccountId:X.acct});send(2121,{ctidTraderAccountId:X.acct});},500);}
+else if(t===2138)gotBars(p);
+else if(t===2132||t===2142||t===50){if(/not found/i.test(p.description||''))return;log('s','ERROR',(p.description||p.errorCode||'broker rejected the request')+'');}}
+function pull(){if(linked)send(2124,{ctidTraderAccountId:X.acct});}
+function ema(a,n){var k=2/(n+1),e=a[0];for(var i=1;i<a.length;i++)e=a[i]*k+e*(1-k);return e;}
+function rsi(a,n){var g=0,l=0,i;for(i=1;i<=n;i++){var d=a[i]-a[i-1];d>0?g+=d:l-=d;}g/=n;l/=n;
+for(;i<a.length;i++){var d2=a[i]-a[i-1];g=(g*(n-1)+(d2>0?d2:0))/n;l=(l*(n-1)+(d2<0?-d2:0))/n;}return l===0?100:100-100/(1+g/l);}
+// ---- timeframes: real candles from the broker (name, cTrader period code, minutes, days of history) ----
+var TF=[['M1',1,1,3],['M2',2,2,3],['M3',3,3,3],['M4',4,4,3],['M5',5,5,3],['M10',6,10,20],['M15',7,15,20],['M30',8,30,40],['H1',9,60,60],['H4',10,240,200],['H12',11,720,300],['D1',12,1440,360],['W1',13,10080,1800],['MN1',14,43200,1800]];
+var tf=TF.filter(function(t){return t[0]===S.tf;})[0]||TF[4];
+function tfDraw(){E('tfBtn').innerHTML=tf[0]+' &#9662;';var el=E('tfBox');el.innerHTML='';
+TF.forEach(function(t){var b=document.createElement('button');b.type='button';b.textContent=t[0];if(t===tf)b.className='on';b.onclick=function(){setTf(t);};el.appendChild(b);});}
+function tfOpen(){E('tfBox').classList.toggle('on');}
+function setTf(t){tf=t;S.tf=t[0];save();X.bars=null;clearTimeout(X.cwT);X.cw=null;tfDraw();E('tfBox').classList.remove('on');
+log('w','CHART','Timeframe set to '+t[0]+(linked?' · loading broker candles':' · broker candles load once an account is linked'));loadBars();}
+function loadBars(){if(!linked||!X.sym||X.cw)return;var n=Date.now();X.cw={p:tf[1]};X.cwT=setTimeout(function(){X.cw=null;},8000);
+send(2137,{ctidTraderAccountId:X.acct,symbolId:X.sym.id,period:tf[1],fromTimestamp:n-tf[3]*864e5,toTimestamp:n,count:80});}
+function gotBars(p){if(!X.cw||(p.period!=null&&+p.period!==X.cw.p&&p.period!==tf[0])||X.cw.p!==tf[1])return;clearTimeout(X.cwT);X.cw=null;
+var list=(p.trendbar||[]).slice().sort(function(a,b){return a.utcTimestampInMinutes-b.utcTimestampInMinutes;}).map(function(b){var l=+b.low;
+return{t:+b.utcTimestampInMinutes,o:(l+ +(b.deltaOpen||0))/1e5,c:(l+ +(b.deltaClose||0))/1e5};});
+X.bars={tf:tf[0],at:Date.now(),list:list};}
+function barTick(){if(linked&&X.sym&&(!X.bars||Date.now()-X.bars.at>10000))loadBars();}
+// ---- entry: never sits out, always takes the stronger side (trend, last candle, RSI, live price pressure) ----
+function decide(){var b=X.bars,n=Date.now();
+if(!b||b.tf!==tf[0]||n-b.at>30000)return{why:'loading '+tf[0]+' candles from the broker'};
+var len=(tf[0]==='MN1'?28*1440:tf[2])*60000,c=b.list.filter(function(x){return x.t*60000+len<=n;});
+if(c.length<22)return{why:'broker sent only '+c.length+' '+tf[0]+' candles, choose another timeframe'};
+var cl=c.map(function(x){return x.c;}),f=ema(cl,9),s=ema(cl,21),r=rsi(cl,14),last=c[c.length-1];
+var up=0,dn=0,i;for(i=1;i<tk.length;i++){if(n-tk[i][0]>45000)continue;var d=tk[i][1]-tk[i-1][1];if(d>0)up+=d;else dn-=d;}
+var share=up+dn>0?up/(up+dn):0.5;
+var score=(f>s?1:-1)+(last.c>=last.o?0.5:-0.5)+(r>=50?0.5:-0.5)+(share-0.5)*6;
+var side=f>s?1:-1;
+if(score*side<1)return{why:tf[0]+' no clear trend yet (EMA '+(f>s?'up':'down')+', RSI '+r.toFixed(0)+', buyers '+Math.round(share*100)+'%) · waiting for signals to agree'};
+return{dir:side,why:tf[0]+' trend '+(f>s?'up':'down')+' · RSI '+r.toFixed(0)+' · buyers '+Math.round(share*100)+'% / sellers '+Math.round(100-share*100)+'%'};}
+// ---- exits ----
+var sl=Math.max(3,+(S.sl||3));
+function slS(d){sl=Math.max(3,Math.min(100,Math.round((sl+d)*2)/2));E('slV').textContent=sl;S.sl=sl;save();}
+function legPL(o){return o.vol!=null?(o.side==='B'?X.bid-o.e:o.e-X.ask)*o.vol/100+o.swap-(X.comm!=null?X.comm*o.vol:o.fee):(o.side==='B'?px-o.e:o.e-px)*o.lot*100;}
+function pkOf(o,lp){if(o.id==null){o.pk=Math.max(o.pk||0,lp);return o.pk;}X.pk=X.pk||{};X.pk[o.id]=Math.max(X.pk[o.id]||0,lp);return X.pk[o.id];}
+/* every position is managed on its own: it banks its own target, has its own moving protective stop, and never closes because the other side is losing */
+function closeLeg(o,why,lp){X.cg=X.cg||{};
+ if(linked){if(Date.now()<(X.cg[o.id]||0))return;X.cg[o.id]=Date.now()+3500;send(2111,{ctidTraderAccountId:X.acct,positionId:o.id,volume:o.vol});
+  log('g','CLOSE','['+now()+'] '+(o.side==='B'?'BUY':'SELL')+' side · '+why+' · about '+fm(lp));}
+ else{book(lp);pos=pos.filter(function(q){return q!==o;});if(lp>=0)X.re[o.side]=1;
+  log(lp>=0?'b':'s',lp>=0?'WIN':'LOSS','['+now()+'] '+(o.side==='B'?'BUY':'SELL')+' side closed '+fm(lp)+' ('+why+') · net '+fm(realized));}}
+function checkExit(){var c=X.cost||0,arm=0.15;
+for(var i=0;i<pos.length;i++){var o=pos[i],lp=legPL(o),pk=pkOf(o,lp),gb=Math.max(0.05,pk*0.13),lock=pk-gb,why=null;
+ if(!o.tp&&lp>=tp+c)why='target hit';
+ else if(pk>=arm&&lp<=lock)why='profit lock';
+ else if(lp<=-sl)why='stop-loss $'+sl;
+ if(why){closeLeg(o,why,lp);continue;}
+ /* moving stop at the broker: it keeps protecting the profit even when the phone sleeps */
+ if(linked&&pk>=arm&&o.id!=null){var q5=Math.pow(10,-(X.digits||2)),cm=(X.comm!=null?X.comm*o.vol:o.fee||0),px2=o.e+(o.side==='B'?1:-1)*(lock+cm)*100/o.vol;px2=Math.round(px2/q5)*q5;
+  var better=!o.sl||(o.side==='B'?px2>o.sl+q5*5:px2<o.sl-q5*5);
+  if(better&&Date.now()>(X.am&&X.am[o.id]||0)){X.am=X.am||{};X.am[o.id]=Date.now()+3000;var m={ctidTraderAccountId:X.acct,positionId:o.id,stopLoss:+px2.toFixed(X.digits||2)};if(o.tp)m.takeProfit=o.tp;send(2110,m);}}}
+return false;}
+// ---- display ----
+function floatPL(){var p=0;pos.forEach(function(o){p+=o.vol!=null?(o.side==='B'?X.bid-o.e:o.e-X.ask)*o.vol/100+o.swap-(X.comm!=null?X.comm*o.vol:o.fee):(o.side==='B'?px-o.e:o.e-px)*o.lot*100;});return p;}
+function render(){var f=floatPL(),b=linked||X.real?X.bal:startBal+realized,q=b+f;
+E('bal').textContent=money(b);E('eq').textContent=money(q);
+var pe=E('prof');pe.textContent=fm(f);pe.style.color=f>=0?'#16c784':'#ea3943';
+var be=E('bank');be.textContent=fm(realized);be.style.color=realized>=0?'#16c784':'#ea3943';
+E('plLine').innerHTML='Wins <b style="color:#16c784">+$'+banked.toFixed(2)+'</b> ('+wn+') &minus; Losses <b style="color:#ea3943">$'+lost.toFixed(2)+'</b> ('+ln+') = <b style="color:#fff">'+fm(realized)+'</b>';}
+setInterval(function(){if(!linked&&!X.real)px+=(Math.random()-.5)*1.4;arr.push(px);arr.shift();drawSpark();
+var up=px>=openPx,el=E('px');
+el.childNodes[0].textContent=px.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+el.style.color=up?'#16c784':'#ea3943';
+var ch=(px-openPx)/openPx*100,c=E('chg');
+c.textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%';c.style.color=up?'#16c784':'#ea3943';render();},600);
+setInterval(pull,2000);
+setTimeout(function(){every(barTick,1000);},0);
+function tpS(d){tp=Math.max(0.5,Math.min(100,Math.round((tp+d)*2)/2));E('tpV').textContent=tp;S.tp=tp;save();}
+E('tpV').textContent=tp;E('slV').textContent=sl;tfDraw();
+// ---- stay awake in the background while the bot runs ----
+// timers inside a Worker are not slowed down like page timers when you switch to another app
+function every(fn,ms){try{var u=URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},'+ms+')'],{type:'text/javascript'})),w=new Worker(u);w.onmessage=function(){fn();};return function(){w.terminate();URL.revokeObjectURL(u);};}
+catch(e){var t=setInterval(fn,ms);return function(){clearInterval(t);};}}
+// a looping, practically inaudible 30 Hz tone: the phone treats the page as playing media and is slower to pause it
+var snd=null;
+function tone(){var rate=8000,n=rate*10,b=new DataView(new ArrayBuffer(44+n*2));function str(o,t){for(var i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i));}
+str(0,'RIFF');b.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,rate,true);b.setUint32(28,rate*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);str(36,'data');b.setUint32(40,n*2,true);
+for(var i=0;i<n;i++)b.setInt16(44+i*2,Math.round(90*Math.sin(2*Math.PI*30*i/rate)),true);return URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'}));}
+function keepOn(){try{if(!snd){snd=new Audio(tone());snd.loop=true;}var p=snd.play();if(p&&p.catch)p.catch(function(){log('w','NOTE','Background mode was blocked by the browser. Stop and start the bot again');});
+if(navigator.mediaSession&&window.MediaMetadata){navigator.mediaSession.metadata=new MediaMetadata({title:'HEDGE AI BOT is running',artist:'Keeps the bot awake'});}}catch(e){}}
+function keepOff(){try{if(snd)snd.pause();}catch(e){}}
+// coming back to the page: resume the tone and reconnect at once if the link died while away
+function wake(){if(running&&snd&&snd.paused)keepOn();
+if(X.real&&!X.stop&&X.ws&&(X.ws.readyState>1||(X.ws.readyState===1&&Date.now()-(X.last||0)>30000))){log('w','LINK','Back on the page: reconnecting…');connect();}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')wake();});
+window.addEventListener('online',wake);
+// ---- bot ----
+var starting=false;
+async function startBot(){if(running||starting)return;starting=true;keepOn();var k=myKey(),r=await checkKey(k);starting=false;
+if(r!==true){keepOff();needKey(refusal(r,k));return;}X.revoked=false;X.licAt=Date.now();startNow();if(!running)keepOff();}
+// a key blocked by the admin stops new trades; an open trade is still managed until it closes
+setInterval(async function(){if(!running)return;var r=await checkKey(myKey());if(r===true){X.licAt=Date.now();X.revoked=false;}else if(r===false||Date.now()-X.licAt>36e5)X.revoked=true;},60000);
+function startNow(){if(running)return;
+if(linked&&X.env==='live'&&!confirm('Trade REAL money on account '+X.acct+'?'))return;
+if(linked&&!X.sym){toast('Gold symbol not loaded yet — wait a moment',1);return;}
+running=true;step=0;if(linked)startBal=X.bal;peak=0;
+E('dot').classList.add('live');
+var b=E('startBtn');b.className='stop';b.innerHTML='&#9632;&nbsp; STOP BOT';b.onclick=stopBot;
+if(linked)log('w','LIVE','Trading cTrader '+X.env+' account '+X.acct+' on '+X.sym.name+' · '+tf[0]+' · target +$'+tp+' · stop-loss $'+sl+' · stop also set at the broker');
+else log('w','SIM','SIMULATION — no real orders. Tap LOGIN WITH CTRADER on the home screen to trade a real account.');
+timer=every(cycle,linked?1000:2600);}
+function stopBot(){if(!running)return;running=false;X.re={B:0,S:0};if(timer)timer();timer=null;keepOff();
+E('dot').classList.remove('live');
+var b=E('startBtn');b.className='start';b.innerHTML='&#9654;&nbsp; START BOT';b.onclick=startBot;
+log('s','SYSTEM','Bot stopped by user');if(pos.length)closeAll('manual stop');}
+function openPos(side,l,hedge){
+if(linked){var f=X.sf,vol=Math.max(f.min,Math.round(l*f.lot/f.step)*f.step),d=Math.max(1.5,sl*1.1/(l*100)),
+q5=Math.pow(10,5-X.digits),rel=function(v){return Math.max(q5,Math.round(v*1e5/q5)*q5);},
+o={ctidTraderAccountId:X.acct,symbolId:X.sym.id,orderType:1,tradeSide:side==='B'?1:2,volume:vol,label:'HAI'};
+o.relativeStopLoss=rel(d);
+if(true){var oz=vol/100,fee=(X.comm!=null?X.comm:(S.comm!=null?S.comm:0.0008))*vol;o.relativeTakeProfit=Math.max(q5,Math.ceil((tp+fee)/oz*1e5/q5-1e-6)*q5);}
+send(2106,o);X.ol=Date.now()+5000;
+log(side==='B'?'b':'s','EXEC','['+now()+'] '+(side==='B'?'BUY ':'SELL ')+l.toFixed(2)+' '+X.sym.name+(hedge?' hedge':'')+' sent');return;}
+var e=side==='B'?px+0.12:px-0.12;pos.push({side:side,lot:l,e:e});
+log(side==='B'?'b':'s','EXEC','['+now()+'] '+(side==='B'?'BUY ':'SELL ')+l.toFixed(2)+' XAUUSD @ '+e.toFixed(2)+(hedge?' hedge opened':' filled'));}
+function closeAll(why){if(X.real&&!linked){log('s','LINK','No connection: could not close. The stop at the broker stays in place');return;}var f=floatPL();
+if(linked){X.cl=Date.now()+4000;pos.forEach(function(o){send(2111,{ctidTraderAccountId:X.acct,positionId:o.id,volume:o.vol});});
+X.est=(why==='target hit'&&pos.length===1)?f:null;log('g','CLOSE','['+now()+'] Closing basket ('+why+') · about '+fm(f));}
+else{book(f);log(f>=0?'b':'s',f>=0?'WIN':'LOSS','['+now()+'] Closed '+fm(f)+' ('+why+') · net '+fm(realized));}
+pos=[];peak=0;render();}
+async function cycle(){if(cb)return;if(X.real&&!linked)return;cb=true;try{step++;var t=Date.now();
+if(linked){if(t<(X.cl||0)||t<(X.ol||0))return;pull();}
+if(running&&(X.re.B||X.re.S)&&spr<=60){var sides=['B','S'],k;for(k=0;k<2;k++){var sd=sides[k];if(X.re[sd]&&!pos.some(function(o){return o.side===sd;})&&Date.now()>=(X.ol||0)){X.re[sd]=0;log('g','AGAIN','['+now()+'] Profit banked on the '+(sd==='B'?'BUY':'SELL')+' side · opening it again at once');openPos(sd,lotNow(),isOn('hedge'));if(linked)setTimeout(pull,1200);return;}}}
+if(pos.length){if(checkExit())return;
+if(step%(linked?5:1)===0){var ds=pos.map(function(o){var lp=legPL(o),pk=pkOf(o,lp);return (o.side==='B'?'BUY ':'SELL ')+fm(lp)+(pk>=0.15?' (locked ≥ '+fm(pk-Math.max(0.05,pk*0.13))+')':'');});log('t','MGR','['+now()+'] '+ds.join(' · ')+' · each side banks +$'+tp+' · stop -$'+sl+' — holding');}return;}
+peak=0;
+if(X.revoked){stopBot();needKey(licReason==='phone'?refusal(false,'k'):'This activation key is no longer active.');return;}
+var up,why;
+if(linked){if(spr>60){if(step%5===0)log('t','SCAN','['+now()+'] Spread '+spr+' pts too wide — waiting');return;}
+var q=decide();if(!q.dir){if(step%8===0||step===1)log('t','SCAN','['+now()+'] '+q.why);return;}
+up=q.dir>0;why=q.why;}
+else{if(step%2){log('t','SCAN','['+now()+'] Scanning XAUUSD (simulated) · spread '+(18+Math.floor(Math.random()*14))+' pts');return;}
+up=arr[arr.length-1]>=arr[arr.length-11];why='simulated price';}
+var l=lotNow();
+log('g','SIGNAL','['+now()+'] '+(up?'BUY':'SELL')+' · '+why);
+openPos(up?'B':'S',l,false);
+if(isOn('hedge'))openPos(up?'S':'B',l,true);
+if(linked)setTimeout(pull,1200);
+}catch(e){log('s','ERROR',e.message);}finally{cb=false;}}
+function log(cls,tag,msg){var el=E('log');var d=document.createElement('div');
+d.innerHTML='<span class="t">'+tag+'</span> <span class="'+cls+'">'+msg+'</span>';
+el.appendChild(d);while(el.children.length>50)el.removeChild(el.firstChild);el.scrollTop=el.scrollHeight;}
+boot();
+</script>
+</body>
+</html>
