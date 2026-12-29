@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>AggressiveQuant · cTrader Engine</title>
+<style>
+:root{
+  --bg:#0a0e14; --panel:#121821; --ink:#e6edf3; --mut:#8b949e; --line:#232b36;
+  --green:#16c784; --red:#ef4444; --blue:#3b82f6; --amber:#f59e0b; --purple:#8b5cf6;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:12px/1.4 var(--mono);overflow:hidden}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:8px 12px}
+button.primary{background:var(--purple);border-color:var(--purple);color:#fff;font-weight:700}
+button.on{background:var(--green);border-color:var(--green);color:#fff}
+button.danger{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:8px;font:inherit;width:100%}
+#app{height:100dvh;display:flex;flex-direction:column;padding:8px;gap:8px}
+#top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.5px;color:var(--purple)}
+.chip{font-size:10px;padding:3px 8px;border-radius:4px;border:1px solid var(--line);font-weight:700}
+.chip.live{background:#10261c;color:var(--green);border-color:#1d4d35}
+.chip.off{color:var(--mut)}
+.chip.warn{background:#2a2010;color:var(--amber);border-color:#4d3a1d}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px}
+.card .l{font-size:9px;color:var(--mut);letter-spacing:.6px}
+.card .v{font-size:16px;font-weight:800;margin-top:2px}
+.up{color:var(--green)}.dn{color:var(--red)}
+#main{flex:1;display:grid;grid-template-columns:1fr 280px;gap:8px;min-height:0}
+@media(max-width:800px){#main{grid-template-columns:1fr}#side{order:-1}}
+#chartWrap{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;min-height:0}
+#candles{width:100%;flex:1;min-height:180px;display:block}
+#side{display:flex;flex-direction:column;gap:8px;min-height:0}
+#log{flex:1;overflow:auto;font-size:10px;line-height:1.5;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}
+.log{border-bottom:1px dashed var(--line);padding:3px 0;display:flex;gap:6px}
+.log .t{color:var(--mut);flex:0 0 42px}
+.log .tag{flex:0 0 40px;font-size:9px;font-weight:700;text-align:center}
+.tag.sys{color:var(--blue)}.tag.win{color:var(--green)}.tag.loss{color:var(--red)}.tag.bet{color:var(--purple)}.tag.pass{color:var(--mut)}
+#controls{display:flex;flex-wrap:wrap;gap:6px}
+#msg{position:fixed;inset:0;background:rgba(10,14,20,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50;text-align:center;padding:24px}
+#msg.hidden{display:none}
+.row{display:flex;gap:6px;align-items:center}
+.small{font-size:10px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div class="logo">⚡ AGGRESSIVE QUANT</div>
+    <span class="chip off" id="feedChip">OFFLINE</span>
+    <span class="chip off" id="modeChip">PAPER</span>
+    <span class="chip off" id="runChip">STOPPED</span>
+    <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+      <button id="btnStart" class="primary">START</button>
+      <button id="btnStop" disabled>STOP</button>
+      <button id="btnFlat" class="danger">FLAT</button>
+      <button id="btnLogin">LOGIN cTrader</button>
+    </div>
+  </div>
+
+  <div id="stats">
+    <div class="card"><div class="l">BALANCE</div><div class="v" id="sBal">—</div></div>
+    <div class="card"><div class="l">EQUITY / P&L</div><div class="v" id="sEq">—</div></div>
+    <div class="card"><div class="l">OPEN RISK</div><div class="v" id="sRisk">$0</div></div>
+    <div class="card"><div class="l">W / L · WR</div><div class="v" id="sWR">0 / 0 · —</div></div>
+  </div>
+
+  <div id="main">
+    <div id="chartWrap">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <div class="row">
+          <select id="symSel" style="width:140px"></select>
+          <select id="tfSel" style="width:80px">
+            <option value="1">M1</option>
+            <option value="2">M2</option>
+            <option value="5" selected>M5</option>
+            <option value="15">M15</option>
+          </select>
+        </div>
+        <div class="small" id="pxLbl">—</div>
+      </div>
+      <canvas id="candles"></canvas>
+      <div class="row" style="margin-top:6px;gap:10px;flex-wrap:wrap">
+        <span class="small">Risk/trade: <b id="riskLbl">2%</b></span>
+        <span class="small">Daily stop: <b id="dayLbl">6%</b></span>
+        <span class="small">Equity stop: <b>25%</b></span>
+        <span class="small">RR target: <b>1.6R</b></span>
+        <span class="small" id="sigLbl">Signal: —</span>
+      </div>
+    </div>
+    <div id="side">
+      <div class="card">
+        <div class="l">ENGINE</div>
+        <div class="small" style="margin:6px 0">Aggressive multi-signal · accepts small losses · hard equity + daily stops</div>
+        <div id="controls">
+          <button id="btnRisk" title="Cycle risk %">RISK 2%</button>
+          <button id="btnScalp" class="on">SCALP ON</button>
+        </div>
+      </div>
+      <div id="log"></div>
+    </div>
+  </div>
+</div>
+
+<div id="msg">
+  <div style="font-size:18px;font-weight:800">AGGRESSIVE QUANT</div>
+  <div class="small" style="max-width:320px">cTrader Open API · fixed-fractional risk · multi-signal engine. Losses are normal. Max 25% equity drawdown hard stop.</div>
+  <button id="login" class="primary">LOGIN WITH CTRADER</button>
+</div>
+
+<script>
+/* ============================================================
+   AGGRESSIVE QUANT — clean rewrite for cTrader
+   Design goals:
+   - Aggressive (higher frequency, 1.5–2.5% risk per trade)
+   - Accepts small losses as normal cost of trading
+   - Hard equity stop 25% + daily loss stop 6%
+   - Fixed fractional sizing from stop distance
+   - Multiple independent signal sources (momentum, pullback, breakout)
+   - No martingale, no recovery sizing, no "never miss"
+   ============================================================ */
+
+const CID = '40001_PHI0xB6Yq8m5wkmErP66MQwBmizcbSendTkMCWX0Bcfp1LPyS8';
+const WORKER = 'https://mute-shadow-9594.katebasadat.workers.dev/';
+const LS = localStorage;
+
+const S = {
+  ws: null, hb: 0, tok: LS.aq_tok || '', sec: LS.aq_sec || '', ref: LS.aq_ref || '',
+  env: LS.aq_env || 'live', acct: +LS.aq_acct || 0, accs: [],
+  syms: [], cur: null, digits: 5, bars: [], bid: 0, ask: 0,
+  bal: 0, bal0: null, peak: 0, dayStart: 0,
+  pl: [], run: false, scalp: true,
+  riskPct: +(LS.aq_risk || 2),
+  wins: 0, losses: 0, dayPnl: 0,
+  lastSignal: null, lastOrderAt: 0, why: '',
+  tf: +(LS.aq_tf || 5)
+};
+
+const TF_MAP = {1:1,2:2,5:5,15:7}; // cTrader period ids (approx common mapping)
+const TF_MS = {1:6e4,2:12e4,5:3e5,15:9e5};
+
+/* ---------- UI helpers ---------- */
+const $ = id => document.getElementById(id);
+function log(tag, msg) {
+  const el = document.createElement('div');
+  el.className = 'log';
+  const t = new Date().toISOString().substr(11,8);
+  el.innerHTML = `<span class="t">${t}</span><span class="tag ${tag}">${tag.toUpperCase()}</span><span>${msg}</span>`;
+  $('log').prepend(el);
+  while ($('log').children.length > 200) $('log').lastChild.remove();
+}
+function chip(id, text, cls) {
+  const e = $(id); e.textContent = text; e.className = 'chip ' + (cls || 'off');
+}
+function toast(m) { log('sys', m); }
+
+/* ---------- Money / risk ---------- */
+function equity() {
+  let fl = 0;
+  S.pl.forEach(p => { if (Number.isFinite(p.pnl)) fl += p.pnl; });
+  return (S.bal || 0) + fl;
+}
+function openRisk$() {
+  let r = 0;
+  S.pl.forEach(p => {
+    if (p.sl && p.entry) {
+      const d = Math.abs(p.entry - p.sl);
+      r += d * (p.vol / 100) * pipValueApprox(p.sym);
+    }
+  });
+  return r;
+}
+function pipValueApprox(symId) {
+  // rough USD value per price unit for 0.01 lot; refined when symbol specs arrive
+  const f = S.cur && S.cur.full;
+  if (f && f.lotSize) return (f.lotSize / 100) * 1; // simplified
+  return 1;
+}
+function maxRisk$() {
+  const eq = equity();
+  return Math.max(0.5, eq * S.riskPct / 100);
+}
+function dayLossLimit$() {
+  return Math.max(1, (S.dayStart || S.bal || 10) * 0.06);
+}
+function equityStop$() {
+  const base = S.peak || S.bal0 || S.bal || 10;
+  return base * 0.25;
+}
+function canTrade() {
+  if (!S.run) return 'engine stopped';
+  if (!S.cur || !S.bid || !S.ask) return 'no live prices';
+  if (Date.now() - S.lastOrderAt < 2500) return 'cooldown';
+  if (S.pl.length >= (S.scalp ? 2 : 1)) return 'max positions open';
+  const eq = equity();
+  if (S.peak && (S.peak - eq) >= equityStop$()) return 'equity stop hit (25%)';
+  if (S.dayStart && (S.dayStart - eq) >= dayLossLimit$()) return 'daily loss stop hit (6%)';
+  const sp = S.ask - S.bid;
+  const atr = lastAtr();
+  if (atr > 0 && sp > atr * 0.35) return 'spread too wide';
+  return null;
+}
+
+/* ---------- Indicators ---------- */
+function ema(arr, n) {
+  if (!arr.length) return [];
+  const k = 2 / (n + 1);
+  let e = arr[0];
+  return arr.map(v => (e = v * k + e * (1 - k)));
+}
+function atr(bars, n = 14) {
+  if (bars.length < 2) return bars.map(b => b.h - b.l);
+  let a = bars[0].h - bars[0].l;
+  return bars.map((b, i) => {
+    const pc = i ? bars[i - 1].c : b.o;
+    const tr = Math.max(b.h - b.l, Math.abs(b.h - pc), Math.abs(b.l - pc));
+    a += (tr - a) / Math.min(i + 1, n);
+    return a;
+  });
+}
+function lastAtr() {
+  if (S.bars.length < 5) return 0;
+  return atr(S.bars).slice(-1)[0] || 0;
+}
+function rsi(closes, n = 6) {
+  if (closes.length < n + 1) return 50;
+  let g = 0, l = 0;
+  for (let i = closes.length - n; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d >= 0) g += d; else l -= d;
+  }
+  if (l < 1e-12) return 100;
+  const rs = g / l;
+  return 100 - 100 / (1 + rs);
+}
+
+/* ---------- Signal engines (aggressive, independent) ---------- */
+function signalMomentum(bars) {
+  if (bars.length < 30) return null;
+  const c = bars.map(b => b.c);
+  const e9 = ema(c, 9), e21 = ema(c, 21);
+  const i = c.length - 1;
+  const a = atr(bars)[i];
+  const r = rsi(c, 6);
+  // fresh cross with room
+  if (e9[i] > e21[i] && e9[i - 1] <= e21[i - 1] && r < 75) {
+    return { side: 'BUY', conf: 62, reason: 'EMA9 cross up', slDist: a * 1.4, tpMult: 1.6 };
+  }
+  if (e9[i] < e21[i] && e9[i - 1] >= e21[i - 1] && r > 25) {
+    return { side: 'SELL', conf: 62, reason: 'EMA9 cross down', slDist: a * 1.4, tpMult: 1.6 };
+  }
+  return null;
+}
+function signalPullback(bars) {
+  if (bars.length < 40) return null;
+  const c = bars.map(b => b.c);
+  const e21 = ema(c, 21), e50 = ema(c, 50);
+  const i = c.length - 1;
+  const b = bars[i], a = atr(bars)[i];
+  const up = e21[i] > e50[i];
+  if (up && b.l <= e21[i] && b.c > e21[i] && b.c > b.o && rsi(c, 6) < 68) {
+    return { side: 'BUY', conf: 58, reason: 'Pullback to EMA21', slDist: a * 1.2, tpMult: 1.7 };
+  }
+  if (!up && b.h >= e21[i] && b.c < e21[i] && b.c < b.o && rsi(c, 6) > 32) {
+    return { side: 'SELL', conf: 58, reason: 'Pullback to EMA21', slDist: a * 1.2, tpMult: 1.7 };
+  }
+  return null;
+}
+function signalBreakout(bars) {
+  if (bars.length < 25) return null;
+  const i = bars.length - 1;
+  const a = atr(bars)[i];
+  let hi = -1e18, lo = 1e18;
+  for (let j = i - 12; j < i; j++) { hi = Math.max(hi, bars[j].h); lo = Math.min(lo, bars[j].l); }
+  const b = bars[i];
+  if (b.c > hi && b.c > b.o) {
+    return { side: 'BUY', conf: 55, reason: '12-bar breakout up', slDist: a * 1.5, tpMult: 1.5 };
+  }
+  if (b.c < lo && b.c < b.o) {
+    return { side: 'SELL', conf: 55, reason: '12-bar breakout down', slDist: a * 1.5, tpMult: 1.5 };
+  }
+  return null;
+}
+function signalScalp(bars) {
+  if (!S.scalp || bars.length < 15) return null;
+  const c = bars.map(b => b.c);
+  const r = rsi(c, 5);
+  const a = atr(bars).slice(-1)[0];
+  const b = bars[bars.length - 1], prev = bars[bars.length - 2];
+  // micro mean-reversion only when stretched and candle reverses
+  if (r > 78 && b.c < b.o && prev.c > prev.o) {
+    return { side: 'SELL', conf: 52, reason: 'RSI fade short', slDist: a * 1.0, tpMult: 1.3 };
+  }
+  if (r < 22 && b.c > b.o && prev.c < prev.o) {
+    return { side: 'BUY', conf: 52, reason: 'RSI fade long', slDist: a * 1.0, tpMult: 1.3 };
+  }
+  return null;
+}
+
+function pickSignal() {
+  const bars = S.bars;
+  const candidates = [
+    signalMomentum(bars),
+    signalPullback(bars),
+    signalBreakout(bars),
+    signalScalp(bars)
+  ].filter(Boolean);
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => b.conf - a.conf);
+  return candidates[0];
+}
+
+/* ---------- Position sizing ---------- */
+function planVolume(slDist) {
+  if (!S.cur || !S.cur.full) return null;
+  const f = S.cur.full;
+  const minV = f.minVolume || 100;
+  const step = f.stepVolume || minV;
+  const lotSize = f.lotSize || 1e4;
+  // risk $ / (stop distance * value per unit volume)
+  // volume is in units where 100 units ≈ 0.01 lot typically
+  const risk = maxRisk$();
+  const unitValue = (lotSize / 100) * 1; // simplified USD per price unit per 100 volume
+  let vol = Math.floor((risk / Math.max(slDist, 1e-8) / unitValue) / step) * step;
+  vol = Math.max(minV, vol);
+  // hard cap tiny accounts
+  if (S.bal < 50) vol = minV;
+  return { vol, lots: vol / lotSize, risk };
+}
+
+/* ---------- cTrader protocol (JSON over WS, same as original) ---------- */
+function send(type, payload) {
+  if (!S.ws || S.ws.readyState !== 1) return;
+  const msg = { clientMsgId: 'aq' + (Date.now() % 1e9) + Math.random().toString(36).slice(2, 6), payloadType: type, payload: payload || {} };
+  S.ws.send(JSON.stringify(msg));
+}
+function connect() {
+  if (!S.tok || !S.sec) { showLogin('Please log in.'); return; }
+  const old = S.ws; S.ws = null; if (old) try { old.close(); } catch (e) {}
+  clearInterval(S.hb);
+  const host = S.env === 'demo' ? 'demo' : 'live';
+  const ws = S.ws = new WebSocket('wss://' + host + '.ctraderapi.com:5036');
+  chip('feedChip', 'CONNECTING', 'warn');
+  say('Connecting to cTrader…');
+  ws.onopen = () => {
+    send(2100, { clientId: CID, clientSecret: S.sec });
+    S.hb = setInterval(() => send(51, {}), 8000);
+  };
+  ws.onclose = () => {
+    if (S.ws !== ws) return;
+    clearInterval(S.hb);
+    chip('feedChip', 'OFFLINE', 'off');
+    if (S.tok) setTimeout(() => { if (S.ws === ws) connect(); }, 3000);
+  };
+  ws.onerror = () => chip('feedChip', 'ERROR', 'warn');
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    try { onMsg(m); } catch (e) { log('loss', 'Error: ' + e.message); }
+  };
+}
+/* ---------- login screen ---------- */
+function say(text) {
+  let e = $('loginMsg');
+  if (!e) { e = document.createElement('div'); e.id = 'loginMsg'; e.className = 'small'; e.style.maxWidth = '320px'; $('msg').insertBefore(e, $('login')); }
+  e.textContent = text;
+}
+function clearPicks() { document.querySelectorAll('#msg .pick').forEach(x => x.remove()); }
+function showLogin(text) { clearPicks(); $('msg').classList.remove('hidden'); say(text || ''); }
+function forgetLogin(text) {
+  S.tok = ''; S.acct = 0; delete LS.aq_tok; delete LS.aq_acct;
+  const old = S.ws; S.ws = null; if (old) try { old.close(); } catch (e) {}
+  clearInterval(S.hb); chip('feedChip', 'OFFLINE', 'off');
+  showLogin(text);
+}
+function useAccount(a) {
+  clearPicks();
+  S.acct = a.ctidTraderAccountId; LS.aq_acct = S.acct;
+  const env = a.isLive ? 'live' : 'demo';
+  if (env !== S.env) { S.env = env; LS.aq_env = env; renderStats(); connect(); return; }   // each kind of account has its own server
+  send(2102, { ctidTraderAccountId: S.acct, accessToken: S.tok });
+}
+function onMsg(m) {
+  const t = m.payloadType, p = m.payload || {};
+  if (t === 2101) {                       // app accepted -> ask which accounts this login allows
+    send(2149, { accessToken: S.tok });
+  } else if (t === 2150) {                // account list
+    S.accs = p.ctidTraderAccount || [];
+    if (!S.accs.length) { forgetLogin('No trading account was allowed. Log in again and tick an account.'); return; }
+    const known = S.accs.find(a => a.ctidTraderAccountId === S.acct);
+    if (known || S.accs.length === 1) { useAccount(known || S.accs[0]); return; }
+    showLogin('Choose the account to trade:');
+    S.accs.forEach(a => {
+      const b = document.createElement('button');
+      b.className = 'pick';
+      b.textContent = (a.isLive ? 'LIVE ' : 'DEMO ') + (a.traderLogin || a.ctidTraderAccountId);
+      b.onclick = () => useAccount(a);
+      $('msg').appendChild(b);
+    });
+  } else if (t === 2103) {                // account authorised: logged in
+    chip('feedChip', '● LIVE', 'live');
+    $('msg').classList.add('hidden');
+    log('win', 'Logged in to ' + S.env.toUpperCase() + ' account ' + S.acct);
+    renderStats();
+    send(2121, { ctidTraderAccountId: S.acct });   // balance
+    send(2114, { ctidTraderAccountId: S.acct });   // symbols
+    send(2124, { ctidTraderAccountId: S.acct });   // open positions
+  } else if (t === 2115) {                // symbols list
+    S.syms = (p.symbol || []).filter(s => s.symbolName).map(s => ({ symbolId: s.symbolId, symbolName: s.symbolName, digits: 5, full: null }));
+    const again = S.cur && S.syms.find(s => s.symbolId === S.cur.symbolId);
+    const pref = again || S.syms.find(s => /EURUSD|XAUUSD|BTCUSD|GBPUSD/i.test(s.symbolName)) || S.syms[0];
+    S.cur = null; fillSymbols();
+    if (pref) choose(pref);
+  } else if (t === 2117) {                // symbol details (digits, lot size, volumes)
+    const d = (p.symbol || [])[0];
+    const s = d && S.syms.find(x => x.symbolId === d.symbolId);
+    if (s) { s.full = d; s.digits = d.digits != null ? d.digits : 5; if (S.cur === s) S.digits = s.digits; }
+  } else if (t === 2122) {                // balance
+    if (p.trader) {
+      const md = Math.pow(10, p.trader.moneyDigits || 2);
+      S.bal = p.trader.balance / md;
+      if (S.bal0 === null) { S.bal0 = S.bal; S.peak = S.bal; S.dayStart = S.bal; }
+      if (S.bal > S.peak) S.peak = S.bal;
+      renderStats();
+    }
+  } else if (t === 2126) {                // execution
+    if (p.errorCode) log('loss', 'Order: ' + p.errorCode);
+    setTimeout(() => { send(2124, { ctidTraderAccountId: S.acct }); send(2121, { ctidTraderAccountId: S.acct }); }, 400);
+  } else if (t === 2125) {                // open positions
+    S.pl = (p.position || []).map(pos => {
+      const td = pos.tradeData || {};
+      return { id: pos.positionId, sym: td.symbolId, side: td.tradeSide === 1 ? 'BUY' : 'SELL', entry: pos.price || 0, sl: pos.stopLoss, tp: pos.takeProfit, vol: td.volume || 0, pnl: null };
+    });
+    S.pl.forEach(q => {
+      const px = q.side === 'BUY' ? S.bid : S.ask;
+      if (px && q.entry) q.pnl = (px - q.entry) * (q.side === 'BUY' ? 1 : -1) * (q.vol / 100);
+    });
+    renderStats();
+  } else if (t === 2138) {                // candle history
+    if (S.cur && (!p.symbolId || p.symbolId === S.cur.symbolId)) {
+      S.bars = (p.trendbar || []).map(parseBar).filter(Boolean).sort((a, b) => a.t - b.t).slice(-300);
+      draw();
+    }
+  } else if (t === 2131) {                // live price
+    if (!S.cur || p.symbolId !== S.cur.symbolId) return;
+    if (p.bid) S.bid = p.bid / 1e5;
+    if (p.ask) S.ask = p.ask / 1e5;
+    $('pxLbl').textContent = S.cur.symbolName + '  ' + fmt(S.bid) + ' / ' + fmt(S.ask);
+    const tb = p.trendbar && p.trendbar[p.trendbar.length - 1];
+    const b = tb && parseBar(tb);
+    if (b && S.bars.length) {
+      const last = S.bars[S.bars.length - 1];
+      if (last.t === b.t) S.bars[S.bars.length - 1] = b; else if (b.t > last.t) S.bars.push(b);
+      if (S.bars.length > 300) S.bars.shift();
+      draw();
+      maybeTrade();
+    }
+    renderStats();
+  } else if (t === 2147 || t === 2148) {  // the broker ended the session
+    forgetLogin('cTrader ended the session. Please log in again.');
+  } else if (t === 2142 || t === 2132 || t === 50) {   // real error from the broker
+    const code = (p.errorCode || 'Error') + (p.description ? ': ' + p.description : '');
+    if (/TOKEN|NOT_AUTHENTICATED|UNAUTHORIZED/i.test(p.errorCode || '')) { forgetLogin('Login expired (' + code + '). Please log in again.'); return; }
+    log('loss', code);
+    if (!$('msg').classList.contains('hidden')) say(code);
+  }
+}
+function parseBar(tb) {
+  if (!tb || !tb.utcTimestampInMinutes) return null;
+  const low = tb.low || 0, k = 1e5;      // the broker sends prices as whole numbers
+  return {
+    t: tb.utcTimestampInMinutes,
+    o: (low + (tb.deltaOpen || 0)) / k,
+    h: (low + (tb.deltaHigh || 0)) / k,
+    l: low / k,
+    c: tb.deltaClose != null ? (low + tb.deltaClose) / k : (S.bid || (low + (tb.deltaOpen || 0)) / k)
+  };
+}
+function fmt(x) {
+  if (!Number.isFinite(x)) return '—';
+  return x.toFixed(S.digits || 5);
+}
+
+/* ---------- Symbol / bars ---------- */
+function fillSymbols() {
+  const sel = $('symSel');
+  sel.innerHTML = '';
+  S.syms.slice(0, 80).forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.symbolId;
+    o.textContent = s.symbolName;
+    sel.appendChild(o);
+  });
+  if (S.cur) sel.value = S.cur.symbolId;
+}
+function choose(sym) {
+  S.cur = sym;
+  S.digits = sym.digits || 5;
+  S.bars = [];
+  S.bid = S.ask = 0;
+  $('symSel').value = sym.symbolId;
+  // subscribe spots + trendbars
+  send(2116, { ctidTraderAccountId: S.acct, symbolId: [sym.symbolId] });
+  send(2127, { ctidTraderAccountId: S.acct, symbolId: [sym.symbolId] });
+  requestBars();
+  log('sys', 'Pair: ' + sym.symbolName);
+}
+function requestBars() {
+  if (!S.cur) return;
+  const period = TF_MAP[S.tf] || 5;
+  const to = Date.now();
+  const from = to - 400 * (TF_MS[S.tf] || 3e5);
+  send(2137, {
+    ctidTraderAccountId: S.acct,
+    symbolId: S.cur.symbolId,
+    period,
+    fromTimestamp: from,
+    toTimestamp: to
+  });
+  // also live trendbar sub
+  send(2135, {
+    ctidTraderAccountId: S.acct,
+    symbolId: S.cur.symbolId,
+    period
+  });
+}
+
+/* ---------- Order ---------- */
+function fire(sig) {
+  const block = canTrade();
+  if (block) { S.why = block; return; }
+  if (!sig || !sig.slDist) return;
+  const plan = planVolume(sig.slDist);
+  if (!plan) { log('pass', 'No volume plan (symbol specs missing)'); return; }
+
+  const side = sig.side;
+  const d = side === 'BUY' ? 1 : -1;
+  const entry = side === 'BUY' ? S.ask : S.bid;
+  const sl = entry - d * sig.slDist;
+  const tp = entry + d * sig.slDist * (sig.tpMult || 1.6);
+
+  // relative distances in protocol units (price * 1e5 style depending on digits)
+  const q = Math.pow(10, 5 - Math.min(5, S.digits));
+  const rel = v => Math.max(q, Math.round(Math.abs(v) * 1e5 / q) * q);
+
+  send(2106, {
+    ctidTraderAccountId: S.acct,
+    symbolId: S.cur.symbolId,
+    orderType: 1, // market
+    tradeSide: side === 'BUY' ? 1 : 2,
+    volume: plan.vol,
+    relativeStopLoss: rel(sig.slDist),
+    relativeTakeProfit: rel(sig.slDist * (sig.tpMult || 1.6)),
+    label: 'AQ',
+    exact: true
+  });
+  S.lastOrderAt = Date.now();
+  S.lastSignal = sig;
+  log('bet', `${side} ${S.cur.symbolName} · ${sig.reason} · risk ~$${plan.risk.toFixed(2)} · ${plan.lots.toFixed(2)} lot`);
+  $('sigLbl').textContent = 'Signal: ' + side + ' · ' + sig.reason;
+  setTimeout(() => send(2124, { ctidTraderAccountId: S.acct }), 800);
+}
+
+function maybeTrade() {
+  if (!S.run) return;
+  const block = canTrade();
+  if (block) {
+    if (block.includes('stop')) {
+      S.run = false;
+      chip('runChip', 'STOPPED', 'warn');
+      $('btnStart').disabled = false;
+      $('btnStop').disabled = true;
+      log('loss', 'HARD STOP: ' + block + ' — engine halted');
+    }
+    return;
+  }
+  const sig = pickSignal();
+  if (!sig) return;
+  // only act on closed-bar signals (last bar nearly complete) for non-scalp
+  fire(sig);
+}
+
+function closeAll() {
+  S.pl.forEach(q => {
+    send(2111, { ctidTraderAccountId: S.acct, positionId: q.id, volume: q.vol });
+  });
+  log('sys', 'Closing all positions…');
+  setTimeout(() => send(2124, { ctidTraderAccountId: S.acct }), 700);
+}
+
+/* ---------- Chart ---------- */
+function draw() {
+  const cv = $('candles');
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (w < 10 || h < 10) return;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const c = cv.getContext('2d');
+  c.scale(dpr, dpr);
+  c.fillStyle = '#121821';
+  c.fillRect(0, 0, w, h);
+  const B = S.bars.slice(-80);
+  if (B.length < 2) return;
+  let mn = Infinity, mx = -Infinity;
+  B.forEach(b => { mn = Math.min(mn, b.l); mx = Math.max(mx, b.h); });
+  const pad = (mx - mn) * 0.08 || 1e-6;
+  mn -= pad; mx += pad;
+  const bw = (w - 4) / B.length;
+  B.forEach((b, i) => {
+    const x = i * bw + 1;
+    const yH = h - ((b.h - mn) / (mx - mn)) * (h - 4) - 2;
+    const yL = h - ((b.l - mn) / (mx - mn)) * (h - 4) - 2;
+    const yO = h - ((b.o - mn) / (mx - mn)) * (h - 4) - 2;
+    const yC = h - ((b.c - mn) / (mx - mn)) * (h - 4) - 2;
+    const up = b.c >= b.o;
+    c.strokeStyle = up ? '#16c784' : '#ef4444';
+    c.fillStyle = up ? '#16c784' : '#ef4444';
+    c.beginPath(); c.moveTo(x + bw * 0.45, yH); c.lineTo(x + bw * 0.45, yL); c.stroke();
+    const top = Math.min(yO, yC), bh = Math.max(1, Math.abs(yC - yO));
+    c.fillRect(x + bw * 0.15, top, bw * 0.6, bh);
+  });
+}
+
+/* ---------- Stats UI ---------- */
+function renderStats() {
+  const eq = equity();
+  $('sBal').textContent = '$' + (S.bal || 0).toFixed(2);
+  const pnl = S.bal0 === null ? 0 : eq - S.bal0;
+  $('sEq').textContent = '$' + eq.toFixed(2) + '  (' + (pnl >= 0 ? '+' : '') + pnl.toFixed(2) + ')';
+  $('sEq').className = 'v ' + (pnl >= 0 ? 'up' : 'dn');
+  $('sRisk').textContent = '$' + openRisk$().toFixed(2);
+  const n = S.wins + S.losses;
+  $('sWR').textContent = S.wins + ' / ' + S.losses + ' · ' + (n ? Math.round(S.wins / n * 100) + '%' : '—');
+  $('riskLbl').textContent = S.riskPct + '%';
+  chip('modeChip', S.env.toUpperCase(), S.env === 'live' ? 'warn' : 'live');
+}
+
+/* ---------- Auth ---------- */
+function redirectUri() {
+  let p = location.pathname;
+  if (p.endsWith('/index.html')) p = p.slice(0, -10);
+  return location.origin + p;
+}
+$('login').onclick = $('btnLogin').onclick = () => {
+  location.href = 'https://id.ctrader.com/my/settings/openapi/grantingaccess/?client_id=' +
+    encodeURIComponent(CID) + '&redirect_uri=' + encodeURIComponent(redirectUri()) +
+    '&scope=trading&product=web';
+};
+(async function bootAuth() {
+  const q = new URLSearchParams(location.search);
+  const code = q.get('code');
+  if (code) {
+    history.replaceState({}, '', location.pathname);
+    try {
+      const d = await (await fetch(WORKER + '?code=' + encodeURIComponent(code) + '&redirect_uri=' + encodeURIComponent(redirectUri()))).json();
+      if (d.accessToken) {
+        S.tok = d.accessToken; S.sec = d.clientSecret || S.sec;
+        LS.aq_tok = S.tok; LS.aq_sec = S.sec;
+        if (d.refreshToken) { S.ref = d.refreshToken; LS.aq_ref = S.ref; }
+        connect();
+      } else log('loss', 'Auth failed: ' + JSON.stringify(d).slice(0, 120));
+    } catch (e) { log('loss', 'Auth error: ' + e.message); }
+  } else if (S.tok) {
+    connect();
+  }
+})();
+
+/* ---------- Controls ---------- */
+$('btnStart').onclick = () => {
+  if (!S.acct) { $('msg').classList.remove('hidden'); return; }
+  S.run = true;
+  chip('runChip', 'RUNNING', 'live');
+  $('btnStart').disabled = true;
+  $('btnStop').disabled = false;
+  log('sys', 'Engine START · risk ' + S.riskPct + '% · equity stop 25% · daily stop 6%');
+};
+$('btnStop').onclick = () => {
+  S.run = false;
+  chip('runChip', 'STOPPED', 'off');
+  $('btnStart').disabled = false;
+  $('btnStop').disabled = true;
+  log('sys', 'Engine STOP');
+};
+$('btnFlat').onclick = closeAll;
+$('btnRisk').onclick = () => {
+  const opts = [1.5, 2, 2.5];
+  let i = opts.indexOf(S.riskPct);
+  S.riskPct = opts[(i + 1) % opts.length];
+  LS.aq_risk = String(S.riskPct);
+  $('btnRisk').textContent = 'RISK ' + S.riskPct + '%';
+  $('riskLbl').textContent = S.riskPct + '%';
+  log('sys', 'Risk per trade set to ' + S.riskPct + '% of equity');
+};
+$('btnScalp').onclick = () => {
+  S.scalp = !S.scalp;
+  $('btnScalp').classList.toggle('on', S.scalp);
+  $('btnScalp').textContent = S.scalp ? 'SCALP ON' : 'SCALP OFF';
+};
+$('symSel').onchange = () => {
+  const s = S.syms.find(x => x.symbolId === +$('symSel').value);
+  if (s) choose(s);
+};
+$('tfSel').onchange = () => {
+  S.tf = +$('tfSel').value;
+  LS.aq_tf = String(S.tf);
+  requestBars();
+};
+
+/* ---------- Main loops ---------- */
+setInterval(() => {
+  if (S.acct && S.ws && S.ws.readyState === 1) {
+    send(2121, { ctidTraderAccountId: S.acct });
+    send(2124, { ctidTraderAccountId: S.acct });
+  }
+}, 5000);
+
+setInterval(() => {
+  if (S.run) maybeTrade();
+}, 1500);
+
+window.addEventListener('resize', draw);
+log('sys', 'AggressiveQuant ready. Login with cTrader to begin.');
+renderStats();
+</script>
+</body>
+</html>
